@@ -14,13 +14,17 @@ const MULT: Record<string, number> = { Monthly: 12, 'Four Weekly': 13, Fortnight
 export function PayslipsPanel({ workerId, socCode, showCheck }: { workerId: string; socCode?: string | null; showCheck?: boolean }) {
   const [slips, setSlips] = useState<Payslip[]>([]);
   const [goingRate, setGoingRate] = useState<number | null>(null);
+  const [payeRef, setPayeRef] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from('payslips').select('*').eq('worker_id', workerId)
-        .order('period_year', { ascending: false }).order('period', { ascending: false });
+      const [{ data }, { data: org }] = await Promise.all([
+        supabase.from('payslips').select('*').eq('worker_id', workerId).order('period_year', { ascending: false }).order('period', { ascending: false }),
+        supabase.from('organisation').select('paye_reference').limit(1).maybeSingle(),
+      ]);
       setSlips((data as Payslip[]) ?? []);
+      setPayeRef((org as { paye_reference: string | null } | null)?.paye_reference ?? null);
       if (showCheck && socCode) {
         const { data: r } = await supabase.from('soc_going_rates').select('going_rate_annual').eq('soc_code', socCode).maybeSingle();
         setGoingRate((r as { going_rate_annual: number } | null)?.going_rate_annual ?? null);
@@ -38,7 +42,10 @@ export function PayslipsPanel({ workerId, socCode, showCheck }: { workerId: stri
 
   return (
     <Card className="p-6">
-      <SectionLabel>Payslips</SectionLabel>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionLabel>Payslips</SectionLabel>
+        {payeRef && <span className="text-xs text-ink-faint">PAYE reference <span className="font-semibold text-ink-muted">{payeRef}</span></span>}
+      </div>
       {slips.length === 0 ? (
         <p className="mt-2 text-sm text-ink-muted">No payslips synced yet.{showCheck ? ' Connect and sync FreeAgent from Settings.' : ''}</p>
       ) : (

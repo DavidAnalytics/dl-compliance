@@ -10,7 +10,7 @@ const labelCls = 'mb-1.5 block text-xs font-semibold text-ink-muted';
 interface Org {
   id: string; legal_name: string | null; company_number: string | null; sponsor_licence_no: string | null;
   licence_rating: string | null; licence_route: string | null; licence_expiry: string | null;
-  registered_address: string | null; default_soc_code: string | null;
+  registered_address: string | null; default_soc_code: string | null; paye_reference: string | null;
 }
 interface KeyPerson {
   id: string; organisation_id: string; full_name: string; sms_role: string;
@@ -81,6 +81,7 @@ export function ComplianceSettings() {
             <div><label className={labelCls}>Licence route</label><input className={field} value={org.licence_route ?? ''} onChange={(e) => setOrgField('licence_route', e.target.value)} placeholder="Skilled Worker" /></div>
             <div><label className={labelCls}>Licence expiry</label><input type="date" className={field} value={org.licence_expiry ?? ''} onChange={(e) => setOrgField('licence_expiry', e.target.value || null)} /></div>
             <div><label className={labelCls}>Default SOC code</label><input className={field} value={org.default_soc_code ?? ''} onChange={(e) => setOrgField('default_soc_code', e.target.value)} /></div>
+            <div><label className={labelCls}>PAYE reference</label><input className={field} value={org.paye_reference ?? ''} onChange={(e) => setOrgField('paye_reference', e.target.value)} placeholder="120/KF16380" /></div>
             <div className="sm:col-span-2"><label className={labelCls}>Registered address</label><input className={field} value={org.registered_address ?? ''} onChange={(e) => setOrgField('registered_address', e.target.value)} /></div>
             <div className="flex items-center gap-3 sm:col-span-2">
               <Button type="submit">Save organisation</Button>
