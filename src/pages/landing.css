@@ -155,3 +155,8 @@
   #dl-landing .nav-links a.ghost { padding: 10px 8px; font-size: 15px; border-radius: 9px; }
   #dl-landing .nav-links .btn { justify-content: center; }
 }
+
+/* The hero readiness badge is decorative: never show a focus, selection or tap box on it. */
+#dl-landing .score-badge { -webkit-tap-highlight-color: transparent; }
+#dl-landing .score-badge, #dl-landing .score-badge * { outline: none !important; }
+#dl-landing .ring-wrap, #dl-landing .ring, #dl-landing .ring-num { user-select: none; -webkit-user-select: none; }
