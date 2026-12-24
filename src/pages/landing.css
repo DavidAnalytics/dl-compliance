@@ -94,7 +94,6 @@
 #dl-landing .caps { grid-template-columns: 1fr 1fr; }
 #dl-landing .shot { order: -1; }
 #dl-landing .score-badge { left: 10px; }
-#dl-landing .nav a.ghost { display: none; }
 }
 @media (max-width: 520px) {
 #dl-landing .caps { grid-template-columns: 1fr; }
@@ -133,3 +132,26 @@
   #dl-landing .price-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) { #dl-landing .stats { grid-template-columns: 1fr; } }
+
+/* --- Nav links + mobile menu --- */
+#dl-landing .nav-links { display: flex; align-items: center; gap: 16px; }
+#dl-landing .btn.sm { padding: 8px 14px; font-size: 13px; }
+#dl-landing .menu-btn { display: none; width: 42px; height: 42px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); align-items: center; justify-content: center; cursor: pointer; }
+
+/* Readiness badge number as HTML (robust, no SVG text glyph box) */
+#dl-landing .ring-wrap { position: relative; width: 48px; height: 48px; flex: none; }
+#dl-landing .ring-num { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 14px; color: var(--ink); }
+
+@media (max-width: 860px) {
+  #dl-landing .menu-btn { display: inline-flex; }
+  #dl-landing .nav { position: relative; }
+  #dl-landing .nav-links {
+    display: none; position: absolute; top: calc(100% + 11px); right: 0; left: 0;
+    flex-direction: column; align-items: stretch; gap: 6px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px; box-shadow: 0 24px 50px -24px rgba(31,27,58,.35); z-index: 30;
+  }
+  #dl-landing.menu-open .nav-links { display: flex; }
+  #dl-landing .nav-links a.ghost { padding: 10px 8px; font-size: 15px; border-radius: 9px; }
+  #dl-landing .nav-links .btn { justify-content: center; }
+}

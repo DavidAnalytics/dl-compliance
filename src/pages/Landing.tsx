@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/lib/supabase';
 import heroImg from '@/assets/landing-hero.jpg';
 import './landing.css';
 
@@ -7,10 +9,16 @@ import './landing.css';
 // original landing page's inline SVGs exactly; styles are scoped under #dl-landing.
 export function Landing() {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const a = (e.target as HTMLElement).closest('a[data-nav]');
-    if (a) { e.preventDefault(); navigate(a.getAttribute('data-nav') || '/login'); }
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-menu-toggle]')) { e.preventDefault(); setMenuOpen((o) => !o); return; }
+    if (t.closest('[data-contact]')) { e.preventDefault(); setContactOpen(true); setMenuOpen(false); return; }
+    const navEl = t.closest('a[data-nav]');
+    if (navEl) { e.preventDefault(); setMenuOpen(false); navigate(navEl.getAttribute('data-nav') || '/login'); return; }
+    if (t.closest('a[href^="#"]')) { setMenuOpen(false); } // let the anchor scroll, just close the menu
   };
 
   const html = `
@@ -18,10 +26,14 @@ export function Landing() {
   <div class="wrap nav">
     <span class="brand"><span class="logo">DL</span> People &amp; Compliance</span>
     <span class="spacer"></span>
-    <a class="ghost" href="#platform">Platform</a>
-    <a class="ghost" href="#compliance">Compliance</a>
-    <a class="ghost" href="#pricing">Pricing</a>
-    <a class="btn primary" data-nav="/login" href="/login">Login</a>
+    <nav class="nav-links">
+      <a class="ghost" href="#platform">Platform</a>
+      <a class="ghost" href="#compliance">Compliance</a>
+      <a class="ghost" href="#pricing">Pricing</a>
+      <a class="btn ghost sm" data-contact href="#contact">Get in touch</a>
+      <a class="btn primary" data-nav="/login" href="/login">Login</a>
+    </nav>
+    <button class="menu-btn" data-menu-toggle aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
 
@@ -40,11 +52,13 @@ export function Landing() {
     <div class="shot">
       <img src="${heroImg}" alt="Two colleagues reviewing the platform on a laptop">
       <div class="score-badge">
-        <svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
-          <circle cx="24" cy="24" r="19" fill="none" stroke="var(--line)" stroke-width="6"></circle>
-          <circle cx="24" cy="24" r="19" fill="none" stroke="var(--good)" stroke-width="6" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="12" transform="rotate(-90 24 24)"></circle>
-          <text x="24" y="28" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)" font-family="Plus Jakarta Sans, sans-serif">90</text>
-        </svg>
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="19" fill="none" stroke="var(--line)" stroke-width="6"></circle>
+            <circle cx="24" cy="24" r="19" fill="none" stroke="var(--good)" stroke-width="6" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="12" transform="rotate(-90 24 24)"></circle>
+          </svg>
+          <span class="ring-num">90</span>
+        </div>
         <span class="s-lab"><b>Readiness score</b><span>Inspection-ready</span></span>
       </div>
     </div>
@@ -149,7 +163,7 @@ export function Landing() {
       <div class="cap">
         <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></div>
         <h3>Connected to your payroll</h3>
-        <p>Payslips sync straight from FreeAgent into each employee's portal, with gross, tax and NI read from the figures your accountant files, and every period checked against the Home Office going rate. Salary compliance proven, not assumed.</p>
+        <p>Payslips sync directly from your payroll system into each employee's portal, with gross pay, tax and NI automatically captured. Every pay period checked against the Home Office going rate. Salary compliance proven, not assumed.</p>
       </div>
     </div>
   </div>
@@ -253,7 +267,10 @@ export function Landing() {
     <div class="cta-band">
       <h2>Inspection-ready, today.</h2>
       <p>One login. Your team and your sponsor duties, in one place.</p>
-      <a class="btn primary lg" data-nav="/login" href="/login">Login</a>
+      <div class="cta-row" style="justify-content:center">
+        <a class="btn primary lg" data-contact href="#contact">Get in touch</a>
+        <a class="btn ghost lg" data-nav="/login" href="/login" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)">Login</a>
+      </div>
     </div>
   </div>
 </section>
@@ -267,5 +284,78 @@ export function Landing() {
 </footer>
 `;
 
-  return <div id="dl-landing" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <>
+      <div
+        id="dl-landing"
+        className={menuOpen ? 'menu-open' : undefined}
+        onClick={onClick}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      {contactOpen && <ContactModal onClose={() => setContactOpen(false)} />}
+    </>
+  );
+}
+
+// Enquiry capture. Submits to the public `enquiries` table (anon insert is
+// permitted; reads are staff-only via RLS).
+function ContactModal({ onClose }: { onClose: () => void }) {
+  const [form, setForm] = useState({ name: '', email: '', phone: '', company: '', sponsored_workers: '', message: '' });
+  const [status, setStatus] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.name.trim() || !form.email.trim()) return;
+    setStatus('saving');
+    const { error } = await supabase.from('enquiries').insert({ ...form, source: 'landing' });
+    setStatus(error ? 'error' : 'done');
+  }
+
+  const field = 'w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand-400 focus:outline-none';
+  return (
+    <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" style={{ backdropFilter: 'blur(2px)', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        {status === 'done' ? (
+          <div className="py-6 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rag-greenbg text-xl text-rag-green">✓</div>
+            <h3 className="text-lg font-bold text-ink">Thanks, we'll be in touch</h3>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-ink-muted">We've received your details and will get back to you shortly.</p>
+            <button onClick={onClose} className="mt-5 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white">Close</button>
+          </div>
+        ) : (
+          <form onSubmit={submit}>
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-extrabold text-ink">Get in touch</h3>
+                <p className="text-sm text-ink-muted">Tell us about your team and we'll be in touch.</p>
+              </div>
+              <button type="button" onClick={onClose} aria-label="Close" className="text-lg text-ink-faint hover:text-ink">✕</button>
+            </div>
+            <div className="space-y-3">
+              <input className={field} placeholder="Full name *" value={form.name} onChange={set('name')} required />
+              <input className={field} type="email" placeholder="Work email *" value={form.email} onChange={set('email')} required />
+              <input className={field} placeholder="Phone number" value={form.phone} onChange={set('phone')} />
+              <input className={field} placeholder="Company name" value={form.company} onChange={set('company')} />
+              <select className={field} value={form.sponsored_workers} onChange={set('sponsored_workers')}>
+                <option value="">Number of sponsored workers…</option>
+                <option>None yet</option>
+                <option>1–5</option>
+                <option>6–15</option>
+                <option>16–50</option>
+                <option>50+</option>
+              </select>
+              <textarea className={field} rows={3} placeholder="How can we help?" value={form.message} onChange={set('message')} />
+            </div>
+            {status === 'error' && <p className="mt-3 text-sm text-rag-red">Something went wrong. Please try again, or email info@dlbusinesssystems.com.</p>}
+            <button type="submit" disabled={status === 'saving'} className="mt-4 w-full rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60">
+              {status === 'saving' ? 'Sending…' : 'Send enquiry'}
+            </button>
+            <p className="mt-3 text-center text-[11px] text-ink-faint">We'll only use your details to respond to your enquiry.</p>
+          </form>
+        )}
+      </div>
+    </div>
+  );
 }
