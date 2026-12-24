@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { TrendingUp, TrendingDown, Download, Search, Wallet } from 'lucide-react';
+import { TrendingUp, TrendingDown, Download, Wallet } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchMyWorker } from '@/lib/me';
@@ -91,7 +91,7 @@ export function MyPay() {
           <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">Your payslips appear here once payroll has run and synced. Nothing to show for now.</p>
         </Card>
       ) : tab === 'Overview' ? <Overview slips={slips} />
-        : tab === 'Get Payslip' ? <GetPayslip slips={slips} onDownload={download} />
+        : tab === 'Get Payslip' ? <GetPayslip slips={slips} worker={worker} org={org} ytdFor={ytdFor} onDownload={download} />
         : <PayHistory slips={slips} onDownload={download} />}
     </div>
   );
@@ -175,63 +175,124 @@ function Overview({ slips }: { slips: Payslip[] }) {
 }
 
 /* ---------- Get Payslip ---------- */
-function GetPayslip({ slips, onDownload }: { slips: Payslip[]; onDownload: (s: Payslip) => void }) {
+function GetPayslip({ slips, worker, org, ytdFor, onDownload }: {
+  slips: Payslip[]; worker: Worker; org: Org | null; ytdFor: (s: Payslip) => Ytd; onDownload: (s: Payslip) => void;
+}) {
   const years = useMemo(() => Array.from(new Set(slips.map((s) => s.period_year))).sort((a, b) => b - a), [slips]);
   const [year, setYear] = useState(years[0]);
   const periods = useMemo(() => slips.filter((s) => s.period_year === year).sort((a, b) => (b.dated_on ?? '').localeCompare(a.dated_on ?? '')), [slips, year]);
-  const [slipId, setSlipId] = useState('');
-  const [found, setFound] = useState<Payslip | null | 'none'>(null);
-
-  function find() {
-    const s = periods.find((p) => p.id === slipId) ?? periods[0];
-    setFound(s ?? 'none');
-  }
+  // Default to the most recent period in the selected year, and keep the preview live.
+  const [slipId, setSlipId] = useState(periods[0]?.id ?? '');
+  const selected = periods.find((p) => p.id === slipId) ?? periods[0] ?? null;
 
   const sel = 'w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm focus:border-brand-300 focus:outline-none';
   return (
-    <div className="max-w-2xl space-y-5">
-      <Card className="p-5">
-        <p className="mb-3 text-sm font-bold text-ink">Find a payslip</p>
+    <div className="space-y-5">
+      <Card className="max-w-2xl p-5">
+        <p className="mb-3 text-sm font-bold text-ink">Select a payslip</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div><label className="mb-1 block text-xs font-semibold text-ink-muted">Tax year</label>
-            <select className={sel} value={year} onChange={(e) => { setYear(Number(e.target.value)); setSlipId(''); setFound(null); }}>
+            <select className={sel} value={year} onChange={(e) => { const y = Number(e.target.value); setYear(y); const first = slips.filter((s) => s.period_year === y).sort((a, b) => (b.dated_on ?? '').localeCompare(a.dated_on ?? ''))[0]; setSlipId(first?.id ?? ''); }}>
               {years.map((y) => <option key={y} value={y}>{taxYearLabel(y)}</option>)}
             </select>
           </div>
           <div><label className="mb-1 block text-xs font-semibold text-ink-muted">Pay period</label>
-            <select className={sel} value={slipId} onChange={(e) => { setSlipId(e.target.value); setFound(null); }}>
-              <option value="">Select a period…</option>
+            <select className={sel} value={slipId} onChange={(e) => setSlipId(e.target.value)}>
+              {periods.length === 0 && <option value="">No periods</option>}
               {periods.map((p) => <option key={p.id} value={p.id}>{monthLong(p.dated_on)}</option>)}
             </select>
           </div>
         </div>
-        <div className="mt-4">
-          <button onClick={find} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600">
-            <Search size={16} /> Find payslip
-          </button>
-        </div>
+        <p className="mt-3 text-xs text-ink-faint">The payslip below updates as you change the year or period.</p>
       </Card>
 
-      {found === 'none' && <Card className="px-5 py-6 text-center text-sm text-ink-muted">No payslip is available for the selected period.</Card>}
-      {found && found !== 'none' && (
-        <Card className="p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-ink">{monthLong(found.dated_on)}</p>
-              <p className="text-xs text-ink-faint">Paid {dayDate(found.dated_on)} · {found.frequency ?? 'Monthly'}</p>
-            </div>
-            <button onClick={() => onDownload(found)} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-600">
-              <Download size={16} /> Download payslip
+      {selected
+        ? <PayslipView slip={selected} worker={worker} org={org} ytd={ytdFor(selected)} onDownload={() => onDownload(selected)} />
+        : <Card className="max-w-2xl px-5 py-6 text-center text-sm text-ink-muted">No payslip is available for the selected period.</Card>}
+    </div>
+  );
+}
+
+/* ---------- On-screen payslip (mirrors the downloadable PDF) ---------- */
+function Row({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between py-1 text-sm ${strong ? 'font-bold text-ink' : 'text-ink-muted'}`}>
+      <span>{label}</span><span style={{ fontVariantNumeric: 'tabular-nums' }} className={strong ? 'text-ink' : 'text-ink'}>{gbp(value)}</span>
+    </div>
+  );
+}
+function PayslipView({ slip, worker, org, ytd, onDownload }: { slip: Payslip; worker: Worker; org: Org | null; ytd: Ytd; onDownload: () => void }) {
+  const r = slip.raw ?? {};
+  const earnings = ([['Basic salary', n(r.basic_pay)], ['Overtime', n(r.overtime)], ['Bonus', n(r.bonus)], ['Commission', n(r.commission)], ['Allowance', n(r.allowance)], ['Other earnings', n(r.other_payments)]] as [string, number][]).filter(([, v], i) => i === 0 || v !== 0);
+  const deductions = ([['PAYE income tax', n(r.tax_deducted)], ['National Insurance', n(r.employee_ni)], ['Pension', n(r.employee_pension)], ['Student loan', n(r.student_loan_deduction)], ['Other deductions', n(r.other_deductions) + n(r.other_deductions_from_net_pay)]] as [string, number][]).filter(([, v], i) => i < 2 || v !== 0);
+  const gross = n(slip.gross_pay), net = n(slip.net_pay), totalDed = Math.round((gross - net) * 100) / 100;
+  const employerPension = n(r.employer_pension);
+
+  return (
+    <Card className="max-w-2xl overflow-hidden">
+      {/* header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line bg-canvas/50 px-5 py-4">
+        <div>
+          <p className="text-base font-extrabold text-brand-600">{org?.legal_name || 'DL Business Systems Ltd'}</p>
+          {org?.registered_address && <p className="mt-0.5 max-w-xs text-xs text-ink-faint">{org.registered_address}</p>}
+          <p className="mt-0.5 text-xs text-ink-faint">PAYE reference: {org?.paye_reference || '—'}</p>
+        </div>
+        <div className="text-right">
+          <div className="flex items-center justify-end gap-2">
+            <p className="text-lg font-extrabold tracking-tight text-ink">PAYSLIP</p>
+            <button onClick={onDownload} title="Download payslip (PDF)" aria-label="Download payslip"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-muted transition hover:border-brand-300 hover:text-brand-600">
+              <Download size={16} />
             </button>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-4 text-center">
-            <div><p className="text-xs text-ink-faint">Gross</p><p className="mt-0.5 text-lg font-bold text-ink">{gbp(found.gross_pay)}</p></div>
-            <div><p className="text-xs text-ink-faint">Deductions</p><p className="mt-0.5 text-lg font-bold text-ink">{gbp(n(found.gross_pay) - n(found.net_pay))}</p></div>
-            <div><p className="text-xs text-ink-faint">Net</p><p className="mt-0.5 text-lg font-bold text-brand-600">{gbp(found.net_pay)}</p></div>
-          </div>
-        </Card>
-      )}
-    </div>
+          <p className="mt-1 text-xs text-ink-faint">Pay date {dayDate(slip.dated_on)}</p>
+          <p className="text-xs text-ink-faint">{monthLong(slip.dated_on)} · {slip.frequency || 'Monthly'}</p>
+        </div>
+      </div>
+
+      {/* employee */}
+      <div className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line px-5 py-3 text-xs text-ink-muted">
+        <span className="font-semibold text-ink">{`${worker.first_name} ${worker.last_name}`.replace(/\s+/g, ' ').trim()}</span>
+        <span>Payroll no: {worker.employee_number || '—'}</span>
+        <span>NI number: {worker.national_insurance || '—'}</span>
+        <span>Tax code: {String(r.tax_code ?? '—')}</span>
+      </div>
+
+      {/* earnings / deductions */}
+      <div className="grid grid-cols-1 gap-x-8 px-5 py-4 sm:grid-cols-2">
+        <div>
+          <p className="mb-1 border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-ink-faint">Earnings</p>
+          {earnings.map(([l, v]) => <Row key={l} label={l} value={v} />)}
+        </div>
+        <div>
+          <p className="mb-1 border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-ink-faint">Deductions</p>
+          {deductions.map(([l, v]) => <Row key={l} label={l} value={v} />)}
+        </div>
+      </div>
+
+      {/* summary */}
+      <div className="border-t border-line px-5 py-3">
+        <Row label="Total gross pay" value={gross} />
+        <Row label="Total deductions" value={totalDed} />
+        <div className="flex items-center justify-between border-t border-line pt-2 text-base font-extrabold text-ink">
+          <span>Net pay</span><span style={{ fontVariantNumeric: 'tabular-nums' }} className="text-brand-600">{gbp(net)}</span>
+        </div>
+      </div>
+
+      {/* employer contributions + YTD */}
+      <div className="grid grid-cols-1 gap-x-8 gap-y-3 border-t border-line bg-canvas/40 px-5 py-4 sm:grid-cols-2">
+        <div>
+          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-ink-faint">Employer contributions</p>
+          <Row label="Employer pension" value={employerPension} />
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-ink-faint">Year to date</p>
+          <Row label="Gross earnings" value={ytd.gross} />
+          <Row label="Income tax" value={ytd.tax} />
+          <Row label="National Insurance" value={ytd.ni} />
+        </div>
+      </div>
+    </Card>
   );
 }
 

@@ -98,6 +98,15 @@ export function downloadPayslipPdf(slip: PayslipLike, worker: WorkerLike, org: O
   }
   y += 8;
 
+  // Employer contributions (room for employer pension once it is paid)
+  doc.setDrawColor(230, 230, 240); doc.line(M, y, W - M, y); y += 18;
+  doc.setFont('helvetica', 'bold'); doc.setTextColor(...INK); doc.setFontSize(10);
+  doc.text('Employer contributions', M, y); y += 16;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUTE);
+  doc.text('Employer pension', M, y);
+  doc.setTextColor(...INK); doc.text(gbp(n(r.employer_pension)), M + 220, y, { align: 'right' });
+  y += 20;
+
   // Year to date
   doc.setDrawColor(230, 230, 240); doc.line(M, y, W - M, y); y += 18;
   doc.setFont('helvetica', 'bold'); doc.setTextColor(...INK); doc.setFontSize(10);

@@ -154,6 +154,7 @@ export interface Worker {
   visa_expiry: string | null;
   requires_dbs: boolean;
   employee_number: string | null;
+  national_insurance: string | null;
   department_id: string | null;
   manager_id: string | null;
   contract_type: string | null;
