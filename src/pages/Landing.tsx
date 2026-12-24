@@ -20,6 +20,7 @@ export function Landing() {
     <span class="spacer"></span>
     <a class="ghost" href="#platform">Platform</a>
     <a class="ghost" href="#compliance">Compliance</a>
+    <a class="ghost" href="#pricing">Pricing</a>
     <a class="btn primary" data-nav="/login" href="/login">Login</a>
   </div>
 </header>
@@ -58,6 +59,22 @@ export function Landing() {
     <span class="trust-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 3v6h-6"/></svg> Nightly off-site backup</span>
   </div>
 </div>
+
+<section class="band">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Why this matters</p>
+      <h2>The cost of getting it wrong has never been higher.</h2>
+      <p>Enforcement has shifted from occasional site visits to data-led checks run from a desk, and the numbers have climbed fast.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><p class="big">1,948</p><p>Sponsor licences revoked in the year to June 2025, more than double the 937 the year before.</p><p class="src">Source: Home Office, 2025</p></div>
+      <div class="stat"><p class="big">+102%</p><p>Rise in Skilled Worker sponsor licence suspensions, from 1,693 in 2024 to 3,416 in 2025.</p><p class="src">Source: Home Office, 2025</p></div>
+      <div class="stat"><p class="big">1,516</p><p>Licences revoked in a single quarter, Q4 2025, the highest number on record.</p><p class="src">Source: Home Office, Q4 2025</p></div>
+      <div class="stat"><p class="big">&pound;60,000</p><p>Maximum civil penalty per illegal worker, on top of losing the licence itself.</p><p class="src">Source: Home Office</p></div>
+    </div>
+  </div>
+</section>
 
 <section class="band" id="platform">
   <div class="wrap">
@@ -129,6 +146,11 @@ export function Landing() {
         <h3>Export anything</h3>
         <p>A full worker dossier, CSV for your spreadsheets, and the complete audit pack as PDF. Your records, in your hands.</p>
       </div>
+      <div class="cap">
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></div>
+        <h3>Connected to your payroll</h3>
+        <p>Payslips sync straight from FreeAgent into each employee's portal, with gross, tax and NI read from the figures your accountant files, and every period checked against the Home Office going rate. Salary compliance proven, not assumed.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -172,7 +194,61 @@ export function Landing() {
   </div>
 </section>
 
-<section class="band" id="start">
+<section class="band" id="pricing">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Pricing</p>
+      <h2>One platform. One bill. Less than you pay now.</h2>
+      <p>It replaces a separate HR subscription and an external compliance service. Priced per organisation, by the size of your team.</p>
+    </div>
+    <div class="price-grid">
+      <div class="price-card">
+        <p class="pname">Essentials</p>
+        <p class="amt">&pound;49<span>/mo</span></p>
+        <p class="who">Up to 10 employees and 3 sponsored workers.</p>
+        <ul>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> HR: people, leave, absence and documents</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Right to work and visa tracking with alerts</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Nightly readiness score</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Employee self-service portal</li>
+        </ul>
+        <div class="spacer-fill"></div>
+        <a class="btn ghost" data-nav="/login" href="/login">Get started</a>
+      </div>
+      <div class="price-card feat">
+        <span class="pill">Most popular</span>
+        <p class="pname">Professional</p>
+        <p class="amt">&pound;149<span>/mo</span></p>
+        <p class="who">Up to 50 employees and 15 sponsored workers.</p>
+        <ul>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Everything in Essentials</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Guided change reporting on 10 and 20 day deadlines</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> One-click, inspection-ready audit pack</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Payroll integration with going-rate checks</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Priority support</li>
+        </ul>
+        <div class="spacer-fill"></div>
+        <a class="btn primary" data-nav="/login" href="/login">Get started</a>
+      </div>
+      <div class="price-card">
+        <p class="pname">Scale</p>
+        <p class="amt">&pound;299<span>/mo</span></p>
+        <p class="who">Up to 150 employees, unlimited sponsored workers.</p>
+        <ul>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Everything in Professional</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Advanced exports and worker dossiers</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Guided onboarding and data migration</li>
+          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Named account contact</li>
+        </ul>
+        <div class="spacer-fill"></div>
+        <a class="btn ghost" data-nav="/login" href="/login">Talk to us</a>
+      </div>
+    </div>
+    <p class="price-foot">All plans are UK-hosted with nightly backups. One-off onboarding from &pound;299, covering data migration and a right to work backfill. Save two months on annual billing.</p>
+  </div>
+</section>
+
+<section class="band alt" id="start">
   <div class="wrap">
     <div class="cta-band">
       <h2>Inspection-ready, today.</h2>
