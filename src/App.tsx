@@ -31,7 +31,7 @@ import { Policies } from '@/pages/Policies';
 import { MyOverview } from '@/pages/me/MyOverview';
 import { MyDetails } from '@/pages/me/MyDetails';
 import { MyLeave } from '@/pages/me/MyLeave';
-import { MyPayslips } from '@/pages/me/MyPayslips';
+import { MyPay } from '@/pages/me/MyPay';
 import { MyDocuments } from '@/pages/me/MyDocuments';
 import { MyPolicies } from '@/pages/me/MyPolicies';
 
@@ -78,7 +78,7 @@ export function App() {
       <Route path="/me" element={<EmpShell><MyOverview /></EmpShell>} />
       <Route path="/me/details" element={<EmpShell><MyDetails /></EmpShell>} />
       <Route path="/me/leave" element={<EmpShell><MyLeave /></EmpShell>} />
-      <Route path="/me/payslips" element={<EmpShell><MyPayslips /></EmpShell>} />
+      <Route path="/me/pay" element={<EmpShell><MyPay /></EmpShell>} />
       <Route path="/me/documents" element={<EmpShell><MyDocuments /></EmpShell>} />
       <Route path="/me/policies" element={<EmpShell><MyPolicies /></EmpShell>} />
 
