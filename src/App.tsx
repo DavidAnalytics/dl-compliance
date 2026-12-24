@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { isWorker } from '@/lib/roles';
 import type { AppKey } from '@/config/nav';
 import { Login } from '@/pages/Login';
+import { Landing } from '@/pages/Landing';
 import { ResetPassword } from '@/pages/ResetPassword';
 import { Home } from '@/pages/Home';
 import { HrDashboard } from '@/pages/hr/HrDashboard';
@@ -67,12 +68,21 @@ function RoleHome() {
   return <Home />;
 }
 
+// Public front page at "/": signed-out visitors see the landing page;
+// signed-in users go to their dashboard.
+function RootRoute() {
+  const { session, loading } = useAuth();
+  if (loading) return <Loading />;
+  if (!session) return <Landing />;
+  return <RoleHome />;
+}
+
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/" element={<ProtectedRoute><RoleHome /></ProtectedRoute>} />
+      <Route path="/" element={<RootRoute />} />
 
       {/* Employee portal */}
       <Route path="/me" element={<EmpShell><MyOverview /></EmpShell>} />
