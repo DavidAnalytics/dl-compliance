@@ -155,6 +155,7 @@ export interface Worker {
   requires_dbs: boolean;
   employee_number: string | null;
   national_insurance: string | null;
+  payroll_name: string | null;
   department_id: string | null;
   manager_id: string | null;
   contract_type: string | null;

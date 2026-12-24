@@ -11,6 +11,7 @@ import type { Worker } from '@/types/database';
 interface Payslip {
   id: string; period_year: number; period: number; dated_on: string | null; frequency: string | null;
   gross_pay: number | null; net_pay: number | null; income_tax: number | null; employee_ni: number | null; pension: number | null;
+  ytd_gross: number | null; ytd_tax: number | null; ytd_ni: number | null;
   raw: Record<string, unknown> | null;
 }
 interface Org { legal_name: string | null; registered_address: string | null; paye_reference: string | null; }
@@ -49,15 +50,9 @@ export function MyPay() {
     })();
   }, [session]);
 
-  // Year-to-date totals up to and including a given payslip, within its tax year.
+  // Year-to-date figures come straight from FreeAgent (previous employment + cumulative).
   function ytdFor(slip: Payslip): Ytd {
-    const inYear = slips.filter((s) => s.period_year === slip.period_year && (s.dated_on ?? '') <= (slip.dated_on ?? ''));
-    return {
-      gross: inYear.reduce((a, s) => a + n(s.gross_pay), 0),
-      tax: inYear.reduce((a, s) => a + n(s.income_tax), 0),
-      ni: inYear.reduce((a, s) => a + n(s.employee_ni), 0),
-      employerPension: inYear.reduce((a, s) => a + n(s.raw?.employer_pension), 0),
-    };
+    return { gross: n(slip.ytd_gross), tax: n(slip.ytd_tax), ni: n(slip.ytd_ni) };
   }
   function download(slip: Payslip) {
     if (!worker) return;
@@ -179,11 +174,11 @@ function GetPayslip({ slips, worker, org, ytdFor, onDownload }: {
   slips: Payslip[]; worker: Worker; org: Org | null; ytdFor: (s: Payslip) => Ytd; onDownload: (s: Payslip) => void;
 }) {
   const years = useMemo(() => Array.from(new Set(slips.map((s) => s.period_year))).sort((a, b) => b - a), [slips]);
-  const [year, setYear] = useState(years[0]);
-  const periods = useMemo(() => slips.filter((s) => s.period_year === year).sort((a, b) => (b.dated_on ?? '').localeCompare(a.dated_on ?? '')), [slips, year]);
-  // Default to the most recent period in the selected year, and keep the preview live.
-  const [slipId, setSlipId] = useState(periods[0]?.id ?? '');
-  const selected = periods.find((p) => p.id === slipId) ?? periods[0] ?? null;
+  // Nothing is shown until the employee has chosen both a tax year and a pay period.
+  const [year, setYear] = useState<number | ''>('');
+  const [slipId, setSlipId] = useState('');
+  const periods = useMemo(() => year === '' ? [] : slips.filter((s) => s.period_year === year).sort((a, b) => (b.dated_on ?? '').localeCompare(a.dated_on ?? '')), [slips, year]);
+  const selected = slipId ? periods.find((p) => p.id === slipId) ?? null : null;
 
   const sel = 'w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm focus:border-brand-300 focus:outline-none';
   return (
@@ -192,105 +187,132 @@ function GetPayslip({ slips, worker, org, ytdFor, onDownload }: {
         <p className="mb-3 text-sm font-bold text-ink">Select a payslip</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div><label className="mb-1 block text-xs font-semibold text-ink-muted">Tax year</label>
-            <select className={sel} value={year} onChange={(e) => { const y = Number(e.target.value); setYear(y); const first = slips.filter((s) => s.period_year === y).sort((a, b) => (b.dated_on ?? '').localeCompare(a.dated_on ?? ''))[0]; setSlipId(first?.id ?? ''); }}>
+            <select className={sel} value={year} onChange={(e) => { setYear(e.target.value === '' ? '' : Number(e.target.value)); setSlipId(''); }}>
+              <option value="">Select tax year…</option>
               {years.map((y) => <option key={y} value={y}>{taxYearLabel(y)}</option>)}
             </select>
           </div>
           <div><label className="mb-1 block text-xs font-semibold text-ink-muted">Pay period</label>
-            <select className={sel} value={slipId} onChange={(e) => setSlipId(e.target.value)}>
-              {periods.length === 0 && <option value="">No periods</option>}
+            <select className={sel} value={slipId} onChange={(e) => setSlipId(e.target.value)} disabled={year === ''}>
+              <option value="">{year === '' ? 'Select a tax year first' : 'Select pay period…'}</option>
               {periods.map((p) => <option key={p.id} value={p.id}>{monthLong(p.dated_on)}</option>)}
             </select>
           </div>
         </div>
-        <p className="mt-3 text-xs text-ink-faint">The payslip below updates as you change the year or period.</p>
       </Card>
 
-      {selected
-        ? <PayslipView slip={selected} worker={worker} org={org} ytd={ytdFor(selected)} onDownload={() => onDownload(selected)} />
-        : <Card className="max-w-2xl px-5 py-6 text-center text-sm text-ink-muted">No payslip is available for the selected period.</Card>}
+      {year !== '' && slipId !== '' && !selected && (
+        <Card className="max-w-2xl px-5 py-6 text-center text-sm text-ink-muted">No payslip is available for the selected period.</Card>
+      )}
+      {selected && <PayslipView slip={selected} worker={worker} org={org} ytd={ytdFor(selected)} onDownload={() => onDownload(selected)} />}
     </div>
   );
 }
 
-/* ---------- On-screen payslip (mirrors the downloadable PDF) ---------- */
-function Row({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+/* ---------- On-screen payslip (mirrors the downloadable PDF, matching the FreeAgent layout) ---------- */
+const amt = (v: number) => v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const payDate = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '—';
+
+function PayLine({ label, value, bold }: { label: string; value: number; bold?: boolean }) {
   return (
-    <div className={`flex items-center justify-between py-1 text-sm ${strong ? 'font-bold text-ink' : 'text-ink-muted'}`}>
-      <span>{label}</span><span style={{ fontVariantNumeric: 'tabular-nums' }} className={strong ? 'text-ink' : 'text-ink'}>{gbp(value)}</span>
+    <div className="flex items-baseline justify-between gap-4 py-1 text-sm">
+      <span className={bold ? 'font-semibold text-ink' : 'text-ink-muted'}>{label}</span>
+      <span style={{ fontVariantNumeric: 'tabular-nums' }} className={bold ? 'font-bold text-ink' : 'text-ink'}>{value < 0 ? `(${amt(Math.abs(value))})` : amt(value)}</span>
     </div>
   );
 }
 function PayslipView({ slip, worker, org, ytd, onDownload }: { slip: Payslip; worker: Worker; org: Org | null; ytd: Ytd; onDownload: () => void }) {
   const r = slip.raw ?? {};
-  const earnings = ([['Basic salary', n(r.basic_pay)], ['Overtime', n(r.overtime)], ['Bonus', n(r.bonus)], ['Commission', n(r.commission)], ['Allowance', n(r.allowance)], ['Other earnings', n(r.other_payments)]] as [string, number][]).filter(([, v], i) => i === 0 || v !== 0);
-  const deductions = ([['PAYE income tax', n(r.tax_deducted)], ['National Insurance', n(r.employee_ni)], ['Pension', n(r.employee_pension)], ['Student loan', n(r.student_loan_deduction)], ['Other deductions', n(r.other_deductions) + n(r.other_deductions_from_net_pay)]] as [string, number][]).filter(([, v], i) => i < 2 || v !== 0);
+  const name = worker.payroll_name || `${worker.first_name ?? ''} ${worker.last_name ?? ''}`.replace(/\s+/g, ' ').trim();
+  const addressLines = (worker.home_address ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const orgLines = (org?.registered_address ?? '').split(/\n|,/).map((l) => l.trim()).filter(Boolean);
+
+  const payments = ([['Basic Pay', n(r.basic_pay)], ['Bonus', n(r.bonus)], ['Overtime', n(r.overtime)], ['Commission', n(r.commission)], ['Allowance', n(r.allowance)], ['Other Payments', n(r.other_payments)]] as [string, number][]).filter(([, v], i) => i === 0 || v !== 0);
+  // Tax Deducted and Pension always show (Pension is the placeholder for when contributions start); NI and others only when non-zero.
+  const deductions = ([['Tax Deducted', n(r.tax_deducted), true], ['NI', n(r.employee_ni), false], ['Pension', n(r.employee_pension), true], ['Student Loan', n(r.student_loan_deduction), false]] as [string, number, boolean][]).filter(([, v, always]) => always || v !== 0).map(([l, v]) => [l, v] as [string, number]);
   const gross = n(slip.gross_pay), net = n(slip.net_pay), totalDed = Math.round((gross - net) * 100) / 100;
   const employerPension = n(r.employer_pension);
+  const w1m1 = r.week_1_month_1_basis === true;
 
   return (
     <Card className="max-w-2xl overflow-hidden">
-      {/* header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line bg-canvas/50 px-5 py-4">
+      {/* confidential banner + download */}
+      <div className="flex items-center justify-between border-b border-line px-6 pt-5 pb-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-faint">Private and Confidential</p>
+        <button onClick={onDownload} title="Download payslip (PDF)" aria-label="Download payslip"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-muted transition hover:border-brand-300 hover:text-brand-600">
+          <Download size={16} />
+        </button>
+      </div>
+
+      {/* title / employee / employer */}
+      <div className="flex flex-wrap justify-between gap-6 px-6 pt-4">
         <div>
-          <p className="text-base font-extrabold text-brand-600">{org?.legal_name || 'DL Business Systems Ltd'}</p>
-          {org?.registered_address && <p className="mt-0.5 max-w-xs text-xs text-ink-faint">{org.registered_address}</p>}
-          <p className="mt-0.5 text-xs text-ink-faint">PAYE reference: {org?.paye_reference || '—'}</p>
+          <p className="text-2xl font-extrabold tracking-tight text-ink">Payslip</p>
+          <p className="mt-3 text-sm font-bold text-ink">{name}</p>
+          {addressLines.map((l) => <p key={l} className="text-xs text-ink-muted">{l}</p>)}
         </div>
-        <div className="text-right">
-          <div className="flex items-center justify-end gap-2">
-            <p className="text-lg font-extrabold tracking-tight text-ink">PAYSLIP</p>
-            <button onClick={onDownload} title="Download payslip (PDF)" aria-label="Download payslip"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-muted transition hover:border-brand-300 hover:text-brand-600">
-              <Download size={16} />
-            </button>
-          </div>
-          <p className="mt-1 text-xs text-ink-faint">Pay date {dayDate(slip.dated_on)}</p>
-          <p className="text-xs text-ink-faint">{monthLong(slip.dated_on)} · {slip.frequency || 'Monthly'}</p>
+        <div className="text-xs text-ink-muted">
+          <p className="text-sm font-bold text-ink">{org?.legal_name || 'DL Business Systems Ltd'}</p>
+          {orgLines.map((l) => <p key={l}>{l}</p>)}
+          <p className="mt-2 font-semibold text-ink">PAYE reference: {org?.paye_reference || '—'}</p>
         </div>
       </div>
 
-      {/* employee */}
-      <div className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line px-5 py-3 text-xs text-ink-muted">
-        <span className="font-semibold text-ink">{`${worker.first_name} ${worker.last_name}`.replace(/\s+/g, ' ').trim()}</span>
-        <span>Payroll no: {worker.employee_number || '—'}</span>
-        <span>NI number: {worker.national_insurance || '—'}</span>
-        <span>Tax code: {String(r.tax_code ?? '—')}</span>
-      </div>
-
-      {/* earnings / deductions */}
-      <div className="grid grid-cols-1 gap-x-8 px-5 py-4 sm:grid-cols-2">
-        <div>
-          <p className="mb-1 border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-ink-faint">Earnings</p>
-          {earnings.map(([l, v]) => <Row key={l} label={l} value={v} />)}
+      {/* meta grid */}
+      <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-3 border-y border-line px-6 py-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-x-4">
+          <div><p className="text-xs font-bold text-ink">Payroll Date</p><p className="text-xs text-ink-muted">{payDate(slip.dated_on)}</p></div>
+          <div><p className="text-xs font-bold text-ink">NI Number</p><p className="text-xs text-ink-muted">{worker.national_insurance || '—'}</p></div>
         </div>
-        <div>
-          <p className="mb-1 border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-ink-faint">Deductions</p>
-          {deductions.map(([l, v]) => <Row key={l} label={l} value={v} />)}
+        <div className="grid grid-cols-2 gap-x-4">
+          <div><p className="text-xs font-bold text-ink">Payment Period</p><p className="text-xs text-ink-muted">{slip.frequency || 'Monthly'}</p></div>
+          <div><p className="text-xs font-bold text-ink">Tax Code</p><p className="text-xs text-ink-muted">{String(r.tax_code ?? '—')}</p>{w1m1 && <p className="text-[11px] text-ink-faint">Calculated on a W1/M1 basis</p>}</div>
         </div>
       </div>
 
-      {/* summary */}
-      <div className="border-t border-line px-5 py-3">
-        <Row label="Total gross pay" value={gross} />
-        <Row label="Total deductions" value={totalDed} />
-        <div className="flex items-center justify-between border-t border-line pt-2 text-base font-extrabold text-ink">
-          <span>Net pay</span><span style={{ fontVariantNumeric: 'tabular-nums' }} className="text-brand-600">{gbp(net)}</span>
+      {/* three columns */}
+      <div className="grid grid-cols-1 gap-x-8 px-6 py-4 sm:grid-cols-3">
+        <div>
+          <p className="mb-1 text-xs font-bold text-ink">Payments</p>
+          {payments.map(([l, v]) => <PayLine key={l} label={l} value={v} />)}
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-bold text-ink">Deductions</p>
+          {deductions.map(([l, v]) => <PayLine key={l} label={l} value={v} />)}
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-bold text-ink">Year to Date</p>
+          <PayLine label="Gross Pay" value={ytd.gross} />
+          <PayLine label="Tax Paid" value={ytd.tax} />
+          <PayLine label="NI" value={ytd.ni} />
         </div>
       </div>
 
-      {/* employer contributions + YTD */}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-3 border-t border-line bg-canvas/40 px-5 py-4 sm:grid-cols-2">
-        <div>
-          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-ink-faint">Employer contributions</p>
-          <Row label="Employer pension" value={employerPension} />
+      {/* totals */}
+      <div className="grid grid-cols-1 gap-4 px-6 pb-2 sm:grid-cols-3">
+        <div className="flex items-baseline justify-between rounded-lg border border-line px-3 py-2">
+          <span className="text-xs text-ink-muted">Total payments</span><span style={{ fontVariantNumeric: 'tabular-nums' }} className="text-sm font-bold text-ink">{gbp(gross)}</span>
         </div>
-        <div>
-          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-ink-faint">Year to date</p>
-          <Row label="Gross earnings" value={ytd.gross} />
-          <Row label="Income tax" value={ytd.tax} />
-          <Row label="National Insurance" value={ytd.ni} />
+        <div className="flex items-baseline justify-between rounded-lg border border-line px-3 py-2">
+          <span className="text-xs text-ink-muted">Total deductions</span><span style={{ fontVariantNumeric: 'tabular-nums' }} className="text-sm font-bold text-ink">{gbp(totalDed)}</span>
         </div>
+        <div className="flex items-baseline justify-between rounded-lg border border-brand-200 bg-brand-50 px-3 py-2">
+          <span className="text-xs text-ink-muted">Net pay</span><span style={{ fontVariantNumeric: 'tabular-nums' }} className="text-sm font-extrabold text-brand-700">{gbp(net)}</span>
+        </div>
+      </div>
+
+      {/* employer pension placeholder */}
+      <div className="px-6 pb-3 pt-1">
+        <div className="flex items-baseline justify-between text-xs text-ink-faint">
+          <span>Employer pension (employer contribution, not deducted from pay)</span>
+          <span style={{ fontVariantNumeric: 'tabular-nums' }}>{gbp(employerPension)}</span>
+        </div>
+      </div>
+
+      {/* footer */}
+      <div className="border-t border-line px-6 py-3">
+        <p className="text-[11px] leading-relaxed text-ink-faint">Generated from payroll records held in DL People &amp; Compliance. Payroll is prepared by Dolan Accountancy Limited and figures are sourced from FreeAgent payroll.</p>
       </div>
     </Card>
   );
