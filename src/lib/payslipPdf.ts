@@ -49,9 +49,11 @@ export function downloadPayslipPdf(slip: PayslipLike, worker: WorkerLike, org: O
   ly += 14; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUTE);
   for (const l of (worker.home_address ?? '').split('\n').map((x) => x.trim()).filter(Boolean)) { doc.text(l, M, ly); ly += 12; }
 
-  // Employer (right)
+  // Employer (right), with the logo above the details
   const RX = 330;
-  let ry = 72;
+  const topLogoW = 118, topLogoH = topLogoW / DL_LOGO_RATIO;
+  try { doc.addImage(DL_LOGO, 'PNG', RIGHT - topLogoW, 60, topLogoW, topLogoH); } catch { /* logo optional */ }
+  let ry = 60 + topLogoH + 14;
   doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...INK);
   doc.text(org.legal_name || 'DL Business Systems Ltd', RX, ry); ry += 13;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUTE);

@@ -253,7 +253,8 @@ function PayslipView({ slip, worker, org, ytd, onDownload }: { slip: Payslip; wo
           <p className="mt-3 text-sm font-bold text-ink">{name}</p>
           {addressLines.map((l) => <p key={l} className="text-xs text-ink-muted">{l}</p>)}
         </div>
-        <div className="text-xs text-ink-muted">
+        <div className="text-xs text-ink-muted sm:text-right">
+          <img src={DL_LOGO} alt="DL Business Systems" className="mb-2 h-8 w-auto sm:ml-auto" />
           <p className="text-sm font-bold text-ink">{org?.legal_name || 'DL Business Systems Ltd'}</p>
           {orgLines.map((l) => <p key={l}>{l}</p>)}
           <p className="mt-2 font-semibold text-ink">PAYE reference: {org?.paye_reference || '—'}</p>
