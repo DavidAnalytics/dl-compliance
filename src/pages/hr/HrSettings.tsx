@@ -15,6 +15,47 @@ interface LeaveType { id: string; name: string; paid: boolean; active: boolean; 
 interface Holiday { holiday_date: string; title: string }
 interface Entitlement { id?: string; worker_id: string; year: number; entitlement_days: number; carried_over_days: number }
 
+const FREEAGENT_OAUTH_URL = 'https://usedlwwfursasuybzhvz.supabase.co/functions/v1/freeagent-oauth';
+
+interface FaStatus { connected: boolean; token_updated_at: string | null; payslip_count: number; latest_payslip: string | null }
+
+function FreeAgentCard() {
+  const [status, setStatus] = useState<FaStatus | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function refresh() { const { data } = await supabase.rpc('freeagent_status'); setStatus((data as FaStatus) ?? null); }
+  useEffect(() => { refresh(); }, []);
+
+  async function sync() {
+    setSyncing(true); setMsg(null);
+    const { data, error } = await supabase.functions.invoke('freeagent-sync');
+    setSyncing(false);
+    if (error) { setMsg(`Sync failed: ${error.message}`); return; }
+    const d = data as { error?: string; payslips?: number; periodsSeen?: number } | null;
+    if (d?.error) { setMsg(d.error); return; }
+    setMsg(`Synced ${d?.payslips ?? 0} payslip(s) across ${d?.periodsSeen ?? 0} period(s).`);
+    refresh();
+  }
+
+  const connected = status?.connected;
+  return (
+    <Card className="p-6">
+      <SectionLabel>Payroll (FreeAgent)</SectionLabel>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${connected ? 'bg-rag-greenbg text-rag-green' : 'bg-rag-amberbg text-rag-amber'}`}>{connected ? 'Connected' : 'Not connected'}</span>
+        {status && <span className="text-sm text-ink-muted">{status.payslip_count} payslip{status.payslip_count === 1 ? '' : 's'} on file{status.latest_payslip ? `, latest ${formatDate(status.latest_payslip)}` : ''}.</span>}
+      </div>
+      <p className="mt-2 text-sm text-ink-muted">Payslips are pulled from FreeAgent and shown on each worker, with a per-period check against the going rate. A nightly sync runs automatically; use Sync now to pull the latest immediately.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={sync} disabled={syncing || !connected}>{syncing ? 'Syncing…' : 'Sync now'}</Button>
+        <Button variant="secondary" onClick={() => window.open(FREEAGENT_OAUTH_URL, '_blank')}>{connected ? 'Reconnect' : 'Connect FreeAgent'}</Button>
+      </div>
+      {msg && <p className="mt-3 text-sm font-medium text-ink">{msg}</p>}
+    </Card>
+  );
+}
+
 export function HrSettings() {
   const [orgId, setOrgId] = useState('');
   const [depts, setDepts] = useState<Dept[]>([]);
@@ -72,7 +113,9 @@ export function HrSettings() {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <PageHeader title="HR settings" subtitle="Departments, leave types, entitlements and bank holidays." />
+      <PageHeader title="HR settings" subtitle="Payroll, departments, leave types, entitlements and bank holidays." />
+
+      <FreeAgentCard />
 
       {/* Leave entitlements */}
       <Card className="p-6">

@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { StatusPill, Button, Code, Card, Avatar } from '@/components/ui';
 import { workerStatus, fullName, formatDate, formatMoney, daysUntil } from '@/lib/compliance';
 import { printHTML, field, table } from '@/lib/export';
+import { PayslipsPanel } from '@/components/PayslipsPanel';
 import type {
   Worker, RightToWorkCheck, Absence, RequiredDocument, SocGoingRate, RagRating,
   Department, EmergencyContact, EmployeeEvent,
@@ -270,6 +271,8 @@ export function WorkerProfile({ app }: { app: AppVariant }) {
               <Field label="Nationality">{worker.nationality ?? '—'}</Field>
             </div>
           </Card>
+
+          <PayslipsPanel workerId={worker.id} socCode={worker.soc_code} showCheck={app === 'compliance'} />
         </div>
       )}
 

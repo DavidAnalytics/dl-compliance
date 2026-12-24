@@ -11,7 +11,7 @@ const TABLES = [
   "soc_going_rates", "leave_types", "leave_entitlements", "bank_holidays",
   "right_to_work_checks", "dbs_checks", "documents", "required_documents",
   "reportable_events", "absences", "leave_requests", "role_eligibility_reviews",
-  "policies", "announcements", "alerts", "crs_snapshots", "audit_log",
+  "policies", "announcements", "alerts", "crs_snapshots", "audit_log", "payslips",
 ];
 
 Deno.serve(async (_req: Request) => {

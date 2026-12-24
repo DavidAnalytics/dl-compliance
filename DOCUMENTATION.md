@@ -138,7 +138,7 @@ Settings is where the configuration the platform runs on is maintained, without 
 
 ## 12. Integrations and external services
 
-- **FreeAgent** remains the payroll system. The platform does not run payroll. It captures payslips and checks pay per period against the going rate. An automatic pull from FreeAgent is a possible future enhancement.
+- **FreeAgent** remains the payroll system; the platform does not run payroll. It is connected to FreeAgent over the API and pulls payslips automatically, nightly and on demand. Each worker's payslips appear in DL People and in the employee's own portal, and the latest period is checked against the going rate on the compliance side. The connection uses OAuth, with the secret held server-side only. Payroll is run inside FreeAgent by the company's accountant (Dolan Accountancy).
 - **Resend** delivers the alert digest and the nightly backup email. The company's domain is verified for sending.
 - **Supabase, Netlify, GitHub** host the database, the site and the code, all under the company's own accounts.
 

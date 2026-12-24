@@ -25,6 +25,7 @@ over HTTP with the project's **anon** key (publishable, not secret).
 | compute-crs         | `45 5 * * *`   | `select compute_crs();`                  |
 | generate-alerts     | `0 6 * * *`    | `select generate_alerts();`              |
 | alerts-digest-email | `15 6 * * *`   | invoke `alerts-digest` edge function     |
+| freeagent-sync      | `0 3 * * *`    | invoke `freeagent-sync` edge function    |
 
 Edge-function jobs are scheduled like this (replace `<ANON_KEY>` with the
 project anon key, and the slug/url with the target function):
@@ -54,6 +55,20 @@ Deployed to the Supabase project (sources under `supabase/functions/`):
 
 Both require the `RESEND_API_KEY` edge-function secret and send from
 `settings.alert_from` (a Resend-verified sender on the company domain).
+
+### FreeAgent payroll (migrations 0023, 0024)
+
+- **freeagent-oauth** — deployed with `verify_jwt = false`. Starts the FreeAgent
+  consent flow and receives the callback, storing tokens in `freeagent_tokens`.
+  The app's registered redirect URI is this function's URL.
+- **freeagent-sync** — refreshes the token and pulls payroll periods and payslips
+  into `payslips`, mapped to workers. Runs nightly and on the Settings "Sync now".
+
+Requires the `FREEAGENT_CLIENT_SECRET` edge-function secret (the FreeAgent app's
+OAuth Secret). The OAuth Identifier is a constant in both functions. The
+developer app is registered at dev.freeagent.com for the company's own data
+(standard company API, not the Accountancy Practice API). Connect once by
+visiting the freeagent-oauth URL while signed into FreeAgent.
 
 ## 4. Supabase auth configuration (dashboard)
 
