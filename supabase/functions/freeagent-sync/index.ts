@@ -40,20 +40,14 @@ Deno.serve(async () => {
 
   const fa = (path: string) => fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${access}`, Accept: "application/json", "User-Agent": UA } });
 
+  // Strict mapping: a payslip is stored only for the worker whose freeagent_user_url
+  // matches the payslip's user. FreeAgent users with no worker record (e.g. the
+  // director) are skipped entirely, so one person's pay never lands on another's record.
   const cache: Record<string, string | null> = {};
   async function resolveWorker(userUrl: string): Promise<string | null> {
     if (userUrl in cache) return cache[userUrl];
-    let workerId: string | null = null;
     const { data: byUrl } = await supabase.from("workers").select("id").eq("freeagent_user_url", userUrl).maybeSingle();
-    if (byUrl) workerId = byUrl.id;
-    if (!workerId) {
-      const ur = await fa(`/users/${userUrl.split("/").pop()}`);
-      if (ur.ok) { const uj = await ur.json().catch(() => ({})); const email = uj?.user?.email; if (email) { const { data: byEmail } = await supabase.from("workers").select("id").ilike("personal_email", email).maybeSingle(); if (byEmail) { workerId = byEmail.id; await supabase.from("workers").update({ freeagent_user_url: userUrl }).eq("id", workerId); } } }
-    }
-    if (!workerId) {
-      const { data: actives } = await supabase.from("workers").select("id").neq("employment_status", "left");
-      if (actives && actives.length === 1) { workerId = actives[0].id; await supabase.from("workers").update({ freeagent_user_url: userUrl }).eq("id", workerId); }
-    }
+    const workerId = byUrl ? byUrl.id : null;
     cache[userUrl] = workerId;
     return workerId;
   }
@@ -62,7 +56,7 @@ Deno.serve(async () => {
   const taxYearEnd = (now.getUTCMonth() + 1) >= 4 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
   const years = [taxYearEnd, taxYearEnd - 1];
 
-  let upserted = 0, periodsSeen = 0, mapped = 0, unmapped = 0;
+  let upserted = 0, periodsSeen = 0, mapped = 0, skipped = 0;
   const notes: string[] = [];
 
   for (const year of years) {
@@ -84,7 +78,8 @@ Deno.serve(async () => {
         const userUrl = (s.user as string) ?? "";
         if (!userUrl) continue;
         const workerId = await resolveWorker(userUrl);
-        workerId ? mapped++ : unmapped++;
+        if (!workerId) { skipped++; continue; }
+        mapped++;
         const gross = r2(sum(s, PAY));
         const deductions = r2(sum(s, DED));
         const payload = {
@@ -94,7 +89,7 @@ Deno.serve(async () => {
           income_tax: r2(n1(s.tax_deducted)), employee_ni: r2(n1(s.employee_ni)), pension: r2(n1(s.employee_pension)),
           raw: s, updated_at: new Date().toISOString(),
         };
-        const { data: ex } = await supabase.from("payslips").select("id").eq("freeagent_user_url", userUrl).eq("period_year", year).eq("period", periodNo).maybeSingle();
+        const { data: ex } = await supabase.from("payslips").select("id").eq("worker_id", workerId).eq("period_year", year).eq("period", periodNo).maybeSingle();
         if (ex) await supabase.from("payslips").update(payload).eq("id", ex.id);
         else await supabase.from("payslips").insert(payload);
         upserted++;
@@ -102,5 +97,5 @@ Deno.serve(async () => {
     }
   }
 
-  return json({ ok: true, years, periodsSeen, payslips: upserted, mapped, unmapped, notes });
+  return json({ ok: true, years, periodsSeen, payslips: upserted, mapped, skipped, notes });
 });
