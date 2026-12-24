@@ -6,6 +6,7 @@ import { fetchMyWorker } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 import { PageHeader, Card } from '@/components/ui';
 import { downloadPayslipPdf, type Ytd } from '@/lib/payslipPdf';
+import { DL_LOGO } from '@/lib/dlLogo';
 import type { Worker } from '@/types/database';
 
 interface Payslip {
@@ -311,7 +312,8 @@ function PayslipView({ slip, worker, org, ytd, onDownload }: { slip: Payslip; wo
       </div>
 
       {/* footer */}
-      <div className="border-t border-line px-6 py-3">
+      <div className="border-t border-line px-6 py-4">
+        <img src={DL_LOGO} alt="DL Business Systems" className="mb-2 h-9 w-auto" />
         <p className="text-[11px] leading-relaxed text-ink-faint">Generated from payroll records held in DL People &amp; Compliance. Payroll is prepared by Dolan Accountancy Limited and figures are sourced from FreeAgent payroll.</p>
       </div>
     </Card>

@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import { DL_LOGO, DL_LOGO_RATIO } from './dlLogo';
 
 // Shapes are intentionally loose: the payslip carries a raw FreeAgent object.
 export interface PayslipLike {
@@ -111,13 +112,18 @@ export function downloadPayslipPdf(slip: PayslipLike, worker: WorkerLike, org: O
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...FAINT);
   doc.text('Employer pension (employer contribution, not deducted from pay)', M, y);
   doc.text(gbp(num(r.employer_pension)), RIGHT, y, { align: 'right' });
-  y += 16;
 
-  // Footer
-  hr(y); y += 14;
-  doc.setFontSize(8); doc.setTextColor(...FAINT);
-  doc.text('Generated from payroll records held in DL People & Compliance. Payroll is prepared by Dolan Accountancy Limited', M, y);
-  doc.text('and figures are sourced from FreeAgent payroll.', M, y + 10);
+  // Footer block pinned to the bottom of the page: logo, then the source note.
+  const pageH = doc.internal.pageSize.getHeight();
+  const line2 = pageH - 36;
+  const line1 = line2 - 11;
+  const logoH = 40, logoW = logoH * DL_LOGO_RATIO;
+  const logoY = line1 - 14 - logoH;
+  hr(logoY - 14);
+  try { doc.addImage(DL_LOGO, 'PNG', M, logoY, logoW, logoH); } catch { /* logo optional */ }
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...FAINT);
+  doc.text('Generated from payroll records held in DL People & Compliance. Payroll is prepared by Dolan Accountancy Limited', M, line1);
+  doc.text('and figures are sourced from FreeAgent payroll.', M, line2);
 
   const fname = `Payslip_${(monthLong(slip.dated_on) || `${slip.period_year}_${slip.period}`).replace(/\s+/g, '_')}.pdf`;
   doc.save(fname);
