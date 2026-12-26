@@ -227,7 +227,7 @@ export function Landing() {
           <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Employee self-service portal</li>
         </ul>
         <div class="spacer-fill"></div>
-        <a class="btn ghost" data-nav="/login" href="/login">Get started</a>
+        <a class="btn ghost" data-contact href="#contact">Get started</a>
       </div>
       <div class="price-card feat">
         <span class="pill">Most popular</span>
@@ -242,7 +242,7 @@ export function Landing() {
           <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Priority support</li>
         </ul>
         <div class="spacer-fill"></div>
-        <a class="btn primary" data-nav="/login" href="/login">Get started</a>
+        <a class="btn primary" data-contact href="#contact">Get started</a>
       </div>
       <div class="price-card">
         <p class="pname">Scale</p>
@@ -255,7 +255,7 @@ export function Landing() {
           <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> Named account contact</li>
         </ul>
         <div class="spacer-fill"></div>
-        <a class="btn ghost" data-nav="/login" href="/login">Talk to us</a>
+        <a class="btn ghost" data-contact href="#contact">Talk to us</a>
       </div>
     </div>
     <p class="price-foot">All plans are UK-hosted with nightly backups. One-off onboarding from &pound;299, covering data migration and a right to work backfill. Save two months on annual billing.</p>
