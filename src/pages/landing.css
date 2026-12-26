@@ -160,3 +160,10 @@
 #dl-landing .score-badge { -webkit-tap-highlight-color: transparent; }
 #dl-landing .score-badge, #dl-landing .score-badge * { outline: none !important; }
 #dl-landing .ring-wrap, #dl-landing .ring, #dl-landing .ring-num { user-select: none; -webkit-user-select: none; }
+
+/* Belt-and-braces: the decorative badge ring cannot be tapped, focused or selected,
+   so no browser focus/selection box (#9dc0fa) can ever appear around it.
+   (Note: the badge card keeps its own shadow; only the inner ring is stripped.) */
+#dl-landing .ring-wrap { pointer-events: none; }
+#dl-landing .score-badge *, #dl-landing .score-badge *:focus, #dl-landing .score-badge *:focus-visible { outline: 0 !important; }
+#dl-landing .ring, #dl-landing .ring-wrap, #dl-landing .ring-num { box-shadow: none !important; background: none !important; }
