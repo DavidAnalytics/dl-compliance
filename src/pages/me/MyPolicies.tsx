@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Download, Check } from 'lucide-react';
+import { Download, Check, BookOpen } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchMyWorker } from '@/lib/me';
 import { PageHeader, Card, Button } from '@/components/ui';
+import { PolicyReader } from '@/components/PolicyReader';
 import type { Policy } from '@/types/database';
 
 interface Ack { policy_id: string | null; policy_version: string | null; }
@@ -14,6 +15,7 @@ export function MyPolicies() {
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [acks, setAcks] = useState<Ack[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reading, setReading] = useState<Policy | null>(null);
 
   async function load() {
     if (!session) return;
@@ -43,6 +45,7 @@ export function MyPolicies() {
   async function acknowledge(p: Policy) {
     if (!workerId) return;
     await supabase.from('acknowledgements').insert({ worker_id: workerId, policy_id: p.id, policy_version: p.version });
+    setReading(null);
     load();
   }
 
@@ -60,7 +63,8 @@ export function MyPolicies() {
                 <p className="text-sm font-semibold text-ink">{p.title} <span className="font-normal text-ink-faint">v{p.version}</span></p>
                 {state === 'outdated' && <p className="text-xs text-rag-amber">Updated since you last acknowledged. Please read and confirm again.</p>}
               </div>
-              {p.file_path && <button onClick={() => view(p)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"><Download size={14} /> View</button>}
+              {p.body && <button onClick={() => setReading(p)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"><BookOpen size={14} /> Read</button>}
+              {p.file_path && <button onClick={() => view(p)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"><Download size={14} /> PDF</button>}
               {state === 'current' ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-rag-greenbg px-3 py-1.5 text-xs font-semibold text-rag-green"><Check size={14} /> Acknowledged</span>
               ) : (
@@ -70,6 +74,15 @@ export function MyPolicies() {
           );
         })}
       </Card>
+
+      {reading && (
+        <PolicyReader
+          policy={reading}
+          onClose={() => setReading(null)}
+          ackState={ackState(reading)}
+          onAcknowledge={() => acknowledge(reading)}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Upload, Download } from 'lucide-react';
+import { Upload, Download, BookOpen } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { PageHeader, Card, Button } from '@/components/ui';
+import { PolicyReader } from '@/components/PolicyReader';
 import { formatDate } from '@/lib/compliance';
 import type { Policy } from '@/types/database';
 
@@ -20,6 +21,7 @@ export function Policies() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Policy | null>(null);
+  const [reading, setReading] = useState<Policy | null>(null);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   async function load() {
@@ -89,7 +91,12 @@ export function Policies() {
                       </Button>
                     )}
                   </td>
-                  <td className="px-5 py-3 text-right"><button onClick={() => setEditing(p)} className="text-xs font-semibold text-brand-600 hover:underline">Edit</button></td>
+                  <td className="px-5 py-3 text-right">
+                    <div className="flex items-center justify-end gap-3">
+                      {p.body && <button onClick={() => setReading(p)} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink"><BookOpen size={13} /> Read</button>}
+                      <button onClick={() => setEditing(p)} className="text-xs font-semibold text-brand-600 hover:underline">Edit</button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -99,6 +106,7 @@ export function Policies() {
       <p className="mt-4 text-xs text-ink-faint">Replacing a PDF bumps the version, which prompts staff to acknowledge the new one.</p>
 
       {editing && <EditPolicy policy={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      {reading && <PolicyReader policy={reading} onClose={() => setReading(null)} />}
     </div>
   );
 }

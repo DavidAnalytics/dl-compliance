@@ -48,3 +48,16 @@ body {
   background: rgba(31, 27, 58, 0.15);
   border-radius: 8px;
 }
+
+/* In-app policy body rendering (authored HTML stored in policies.body) */
+.policy-prose { color: #1f1b3a; font-size: 14px; line-height: 1.65; }
+.policy-prose h2 { font-size: 15px; font-weight: 700; color: #3a33a8; margin: 18px 0 6px; }
+.policy-prose h2:first-child { margin-top: 0; }
+.policy-prose h3 { font-size: 13.5px; font-weight: 700; color: #1f1b3a; margin: 14px 0 4px; }
+.policy-prose p { margin: 8px 0; }
+.policy-prose ul, .policy-prose ol { margin: 8px 0 8px 20px; }
+.policy-prose li { margin: 4px 0; }
+.policy-prose strong { font-weight: 600; }
+.policy-prose table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+.policy-prose th, .policy-prose td { border: 1px solid #e7e6f1; padding: 7px 9px; text-align: left; vertical-align: top; }
+.policy-prose th { background: #f4f4fb; font-weight: 600; }
