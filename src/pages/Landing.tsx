@@ -302,12 +302,17 @@ export function Landing() {
 function ContactModal({ onClose }: { onClose: () => void }) {
   const [form, setForm] = useState({ name: '', email: '', phone: '', company: '', sponsored_workers: '', message: '' });
   const [status, setStatus] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
+  const [hp, setHp] = useState(''); // honeypot: real users never fill this
+  const [openedAt] = useState(() => Date.now());
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name.trim() || !form.email.trim()) return;
+    // Spam guard: a filled honeypot, or a submission within 1.5s of opening, is a bot.
+    // Silently show success and drop it, so bots get no signal.
+    if (hp || Date.now() - openedAt < 1500) { setStatus('done'); return; }
     setStatus('saving');
     const { error } = await supabase.from('enquiries').insert({ ...form, source: 'landing' });
     setStatus(error ? 'error' : 'done');
@@ -333,6 +338,9 @@ function ContactModal({ onClose }: { onClose: () => void }) {
               </div>
               <button type="button" onClick={onClose} aria-label="Close" className="text-lg text-ink-faint hover:text-ink">✕</button>
             </div>
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
+              value={hp} onChange={(e) => setHp(e.target.value)}
+              style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
             <div className="space-y-3">
               <input className={field} placeholder="Full name *" value={form.name} onChange={set('name')} required />
               <input className={field} type="email" placeholder="Work email *" value={form.email} onChange={set('email')} required />

@@ -29,6 +29,7 @@ import { WorkersRegister } from '@/pages/WorkersRegister';
 import { WorkerForm } from '@/pages/WorkerForm';
 import { WorkerProfile } from '@/pages/WorkerProfile';
 import { Policies } from '@/pages/Policies';
+import { Enquiries } from '@/pages/hr/Enquiries';
 import { MyOverview } from '@/pages/me/MyOverview';
 import { MyDetails } from '@/pages/me/MyDetails';
 import { MyLeave } from '@/pages/me/MyLeave';
@@ -105,6 +106,7 @@ export function App() {
       <Route path="/hr/documents" element={<StaffShell app="hr"><HrDocuments /></StaffShell>} />
       <Route path="/hr/policies" element={<StaffShell app="hr"><Policies /></StaffShell>} />
       <Route path="/hr/news" element={<StaffShell app="hr"><News /></StaffShell>} />
+      <Route path="/hr/enquiries" element={<StaffShell app="hr"><Enquiries /></StaffShell>} />
       <Route path="/hr/settings" element={<StaffShell app="hr"><HrSettings /></StaffShell>} />
 
       {/* Compliance app (staff only) */}

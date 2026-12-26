@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, CalendarDays, CalendarOff, ShieldCheck, FileText,
   BadgeCheck, ClipboardList, Briefcase, ScrollText, History, PieChart,
-  Settings, UserSearch, ClipboardCheck, FolderOpen, Megaphone, Wallet, type LucideIcon,
+  Settings, UserSearch, ClipboardCheck, FolderOpen, Megaphone, Wallet, Inbox, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -21,6 +21,7 @@ export const hrNav: NavItem[] = [
   { to: '/hr/documents', label: 'Documents', icon: FolderOpen },
   { to: '/hr/policies', label: 'Policies', icon: ScrollText },
   { to: '/hr/news', label: 'News & Events', icon: Megaphone },
+  { to: '/hr/enquiries', label: 'Enquiries', icon: Inbox },
 ];
 
 export const hrFooterNav: NavItem[] = [
