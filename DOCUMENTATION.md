@@ -2,7 +2,9 @@
 
 ## System documentation for DL Business Systems Ltd
 
-Last updated 30 October 2026. Company number 17211065.
+Last updated 26 December 2026. Company number 17211065.
+
+(For the engineering reference — schema, routes, edge functions, scheduled jobs, environment — see `DEVELOPER.md`.)
 
 ---
 
@@ -15,7 +17,7 @@ It is one application, reached by a single sign-in, that opens into two separate
 - **DL People**, the HR workspace.
 - **DL Compliance**, the sponsor duties workspace.
 
-Everything is live, hosted under the company's own accounts, with data held in the UK. It is reachable at app.dlbusinesssystems.com.
+Everything is live, hosted under the company's own accounts, with data held in the UK. It is reachable at app.dlbusinesssystems.com. A signed-out visitor to that address sees a public landing page describing the platform, with a "Get in touch" enquiry form and a Login button; signed-in users are taken straight to their workspace.
 
 ---
 
@@ -24,7 +26,7 @@ Everything is live, hosted under the company's own accounts, with data held in t
 Access is controlled by role. People see only what their role allows, enforced both in the interface and at the database.
 
 - **Administrator and HR (Jonathan).** Full access to both workspaces, every record, all approvals, and settings.
-- **Employee (David, the sponsored worker).** A self-service portal only. Own details, own leave, own documents, and policies to read and acknowledge. No access to DL Compliance, to other people's data, or to staff HR functions. Staff accounts are kept out of the employee portal and employee accounts are kept out of the staff areas, enforced by route guards and by the database.
+- **Employee (David, the sponsored worker).** A self-service portal only. Own details, own leave, own pay and payslips, own documents, and policies to read and acknowledge. No access to DL Compliance, to other people's data, or to staff HR functions. Staff accounts are kept out of the employee portal and employee accounts are kept out of the staff areas, enforced by route guards and by the database.
 - **Viewer (optional, not yet assigned).** A read-only role available for an adviser or accountant if needed.
 
 ---
@@ -38,8 +40,10 @@ Access is controlled by role. People see only what their role allows, enforced b
 - **Recruitment.** Vacancies and a candidate pipeline across stages, with CV links, interview notes, feedback and offers.
 - **Onboarding.** New-starter checklists with a standard template, covering right to work, contracts, equipment, induction and training, with progress tracking.
 - **Documents.** A secure store for contracts, offer letters and HR documents, with categories (including passport, National Insurance, visa or BRP, right to work and DBS), expiry reminders, and controlled access.
-- **Policies.** A versioned policy library. Each policy holds a PDF, an effective date and a review date, all editable by HR. Replacing a PDF bumps the version, and staff acknowledgements are tracked per version so people are prompted to read a policy again when it changes.
+- **Policies.** A versioned policy library. Each policy has a readable body and/or a PDF, an effective date and a review date, all editable by HR. The library is populated with 22 standard policies tailored to the company (conduct, fairness, leave and absence, health and safety, information and IT, immigration and sponsor-licence compliance, and governance). Policies are read in-app and can be printed to PDF; replacing or updating one bumps the version, and acknowledgements are tracked per version so people are prompted to read a policy again when it changes.
 - **News & Events.** HR posts company news, events and perks. Published posts appear on the employee overview and the HR dashboard. Posts can be saved as drafts and published later.
+- **Enquiries.** Leads submitted through the public website contact form, listed for HR with contact links, an open count and a "handled" toggle. Each new enquiry also emails info@dlbusinesssystems.com.
+- **My Pay (employee).** Each employee has a pay portal showing a pay overview with a trend chart, a payslip finder, and a pay history, with an official payslip PDF to download. Payslips are pulled automatically from FreeAgent; see section 12.
 
 ---
 
@@ -160,12 +164,14 @@ The platform currently runs on free tiers across Supabase, Netlify and Resend, s
 
 Live and working: both workspaces, every feature above, the access control, the readiness score, the nightly automation, the backups and the systems check.
 
+The policy library is populated with 22 tailored standard policies, and the FreeAgent payroll connection and enquiry capture are live.
+
 Still to be populated with real data, which does not block anything:
 
 - The sponsored worker's full details, including visa, CoS and salary.
 - The sponsor licence number and rating, in Compliance settings.
 - Going rates for the relevant SOC codes, from the current gov.uk figures.
-- The policy PDFs uploaded to the library.
+- Formal signed PDF copies of any policies that should be held as files (optional; the tailored text is already in the library).
 
 One configuration step is required for password reset links to work: the Site URL and a redirect URL must be set in the Supabase authentication settings to app.dlbusinesssystems.com.
 

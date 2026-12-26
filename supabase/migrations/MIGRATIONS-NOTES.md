@@ -70,7 +70,33 @@ developer app is registered at dev.freeagent.com for the company's own data
 (standard company API, not the Accountancy Practice API). Connect once by
 visiting the freeagent-oauth URL while signed into FreeAgent.
 
-## 4. Supabase auth configuration (dashboard)
+`freeagent-sync` (v4) maps payslips strictly by FreeAgent user → worker
+(`workers.freeagent_user_url`), skips users with no worker record, derives
+gross/net from pay components, and computes YTD as previous-employment opening
+balances plus cumulative periods. A one-off diagnostic function
+`freeagent-probe` was used during development and is now decommissioned
+(returns HTTP 410); it can be deleted.
+
+### Enquiries (migrations 0028, 0029, 0031)
+
+- **enquiry-notify** — deployed with `verify_jwt = false`. On a new row in
+  `enquiries`, emails the recipients in `settings.enquiry_emails` (default
+  `info@dlbusinesssystems.com`) via Resend, with reply-to set to the enquirer.
+- The `enquiries` table allows anon INSERT (with table grants in 0029) and
+  staff-only SELECT/UPDATE. Migration 0031 adds `settings.enquiry_emails`, the
+  `notify_enquiry()` trigger function, and the AFTER INSERT trigger that calls
+  `enquiry-notify` over `pg_net`.
+
+## 4. Policy library content (data seed)
+
+The 22 standard policies tailored to DL Business Systems Ltd were loaded as
+**data** (SQL updates/inserts into `policies`, setting `body`, `version` 1.0,
+`effective_date` 2027-01-01 and `review_date` 2028-01-01), not as a schema
+migration. The content lives in the database and is included in the nightly
+backup export. Re-seeding, if ever needed, means re-running those inserts
+against `policies` for organisation `00000000-0000-0000-0000-0000000000d1`.
+
+## 5. Supabase auth configuration (dashboard)
 
 Password reset relies on Authentication → URL Configuration:
 
